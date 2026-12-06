@@ -1,0 +1,88 @@
+-- Loader.lua (구매자 배포용)
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+
+-- ★ 니 깃허브 keys.json 의 raw 주소
+local RAW_URL = "https://raw.githubusercontent.com/니아이디/panel/main/keys.json"
+
+local hwid = "UNKNOWN"
+pcall(function() hwid = game:GetService("RbxAnalyticsService"):GetClientId() end)
+
+-- UI 창 띄우기
+local gui = Instance.new("ScreenGui", CoreGui)
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 350, 0, 200)
+frame.Position = UDim2.new(0.5, -175, 0.5, -100)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0, 50)
+title.BackgroundTransparency = 1
+title.Text = "Xenix Premium - Auth"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 20
+
+local box = Instance.new("TextBox", frame)
+box.Size = UDim2.new(0.8, 0, 0, 40)
+box.Position = UDim2.new(0.1, 0, 0.3, 0)
+box.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+box.TextColor3 = Color3.fromRGB(255, 255, 255)
+box.PlaceholderText = "키를 입력하세요..."
+box.Text = ""
+
+local btn = Instance.new("TextButton", frame)
+btn.Size = UDim2.new(0.8, 0, 0, 40)
+btn.Position = UDim2.new(0.1, 0, 0.6, 0)
+btn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+btn.Text = "인증하기"
+btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+btn.Font = Enum.Font.GothamBold
+
+btn.MouseButton1Click:Connect(function()
+    local inputKey = box.Text
+    if inputKey == "" then return end
+    btn.Text = "확인 중..."
+    
+    -- 깃허브에서 키 목록 가져오기
+    local success, res = pcall(function() return game:HttpGet(RAW_URL .. "?t=" .. tick()) end)
+    if not success then
+        btn.Text = "서버 연결 실패"
+        return
+    end
+
+    local data = HttpService:JSONDecode(res)
+    local foundKey = nil
+    for _, k in ipairs(data.keys or {}) do
+        if k.key == inputKey then
+            foundKey = k
+            break
+        end
+    end
+
+    if not foundKey then
+        btn.Text = "유효하지 않은 키입니다."
+        return
+    end
+
+    -- 하드락 검사
+    if foundKey.hwid == nil then
+        -- 첫 사용이면 내 기기ID 등록 (깃허브 API 연동은 복잡하므로, 일단 기기ID를 메모리에 저장하고 통과시킴)
+        -- (※ 실제 판매시에는 여기서 깃허브 API를 호출해 파일을 수정해야 합니다)
+        btn.Text = "인증 성공! 로딩 중..."
+        gui:Destroy()
+        
+        -- ★ 여기에 니 핵 본체(ESP/Aimbot) 코드를 넣어
+        local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+        local Window = Rayfield:CreateWindow({Name = "Xenix Premium", KeySystem = false})
+        local Tab = Window:CreateTab("Main", nil)
+        Tab:CreateToggle({Name = "Enable ESP", CurrentValue = true, Callback = function(v) print("ESP:", v) end})
+        
+    elseif foundKey.hwid ~= hwid then
+        btn.Text = "다른 기기에서 사용 중 (하드락)"
+    else
+        btn.Text = "인증 성공!"
+        gui:Destroy()
+        -- 핵 코드 실행
+    end
+end)
